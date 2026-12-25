@@ -1,0 +1,38 @@
+name: Build BETA Multiband VU Fader (VST3 macOS)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    runs-on: macos-15-intel
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Download JUCE
+        run: git clone --depth 1 --branch 8.0.10 https://github.com/juce-framework/JUCE.git JUCE
+
+      - name: Configure (Universal Intel + Apple Silicon, macOS 11+)
+        run: |
+          cmake -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+
+      - name: Build
+        run: cmake --build build --config Release --target BETAMultibandVUFader_VST3 --parallel 4
+
+      - name: Package
+        run: |
+          mkdir -p dist
+          cp -R "build/BETAMultibandVUFader_artefacts/Release/VST3/BETA Multiband VU Fader.vst3" dist/
+          codesign --force --deep --sign - "dist/BETA Multiband VU Fader.vst3"
+          cd dist && zip -r -y "BETA-Multiband-VU-Fader-VST3-macOS.zip" "BETA Multiband VU Fader.vst3"
+
+      - name: Upload
+        uses: actions/upload-artifact@v5
+        with:
+          name: BETA-Multiband-VU-Fader-VST3-macOS
+          path: dist/BETA-Multiband-VU-Fader-VST3-macOS.zip
